@@ -32,3 +32,8 @@ claude plugin install session-tokens --marketplace nnickgit/claude-session-token
 ```
 
 In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `nnickgit/claude-session-tokens`, then Add plugin.
+
+<!-- nnick 2026-12-30 license section added -->
+## License
+
+MIT, see [LICENSE](LICENSE).
