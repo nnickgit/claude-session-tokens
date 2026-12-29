@@ -1,0 +1,147 @@
+// nnick 2026-12-30 new mod: sums every API response's usage in this session's transcript
+// and shows the totals (plus context fill) in a band above the prompt.
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+import type { Totals } from '../types'
+
+const totalsAtom = atom({ plugin: 'session-tokens', key: 'totals' } as const, null)
+const isHidden = atom({ plugin: 'session-tokens', key: 'isHidden' } as const, false)
+
+type Usage = { i: number; cw: number; cr: number; o: number }
+
+const CHUNK = 4 * 1024 * 1024 // nnick 2026-12-30 $.fs.read refuses more than 4 MiB per call
+
+function fmt(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2)}M`
+  if (n >= 1e3) return `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k`
+  return String(n)
+}
+
+// nnick 2026-12-30 module state: reset on reload, then the next refresh rescans the transcript from the start
+// nnick 2026-12-30 one entry per API response: the transcript repeats a response's usage on each content block, so key by message id
+const byId = new Map<string, Usage>()
+let path = ''
+let offset = 0
+let carry = ''
+let isBusy = false
+
+async function refresh($: EngineInterface) {
+  if (isBusy) return
+  isBusy = true
+  try {
+    // nnick 2026-12-30 re-read the transcript path each time: /clear starts a new transcript, so the totals start over with it
+    const current = (await $.session.info()).transcriptPath
+    if (current !== path) {
+      path = current
+      byId.clear()
+      offset = 0
+      carry = ''
+    }
+    if (path === '') return
+
+    const { size } = await $.fs.stat(path)
+    if (size < offset) {
+      // nnick 2026-12-30 file shrank (/clear or rewrite): start over
+      byId.clear()
+      offset = 0
+      carry = ''
+    }
+
+    let isChanged = false
+    while (offset < size) {
+      const length = Math.min(CHUNK, size - offset)
+      const text = await $.fs.read(path, { offset, length })
+      offset += length
+      const lines = (carry + text).split('\n')
+      carry = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.includes('"usage"')) continue
+        try {
+          const d = JSON.parse(line)
+          const m = d?.message
+          const u = m?.usage
+          if (d?.type !== 'assistant' || !u) continue
+          const id: string = m.id ?? d.requestId ?? d.uuid
+          byId.set(id, {
+            i: u.input_tokens ?? 0,
+            cw: u.cache_creation_input_tokens ?? 0,
+            cr: u.cache_read_input_tokens ?? 0,
+            o: u.output_tokens ?? 0,
+          })
+          isChanged = true
+        } catch {
+          // nnick 2026-12-30 skip a line cut at a chunk edge or not JSON
+        }
+      }
+    }
+
+    const live = await $.session.usage()
+    const t: Totals = {
+      input: 0,
+      cacheWrite: 0,
+      cacheRead: 0,
+      output: 0,
+      requests: byId.size,
+      contextPercent: live.context.percent ?? null,
+      costUsd: live.cost?.usd ?? null,
+    }
+    for (const u of byId.values()) {
+      t.input += u.i
+      t.cacheWrite += u.cw
+      t.cacheRead += u.cr
+      t.output += u.o
+    }
+
+    const prev = await read($, totalsAtom)
+    if (isChanged || prev === null || prev.contextPercent !== t.contextPercent || prev.costUsd !== t.costUsd) {
+      await update($, totalsAtom, () => t)
+    }
+  } catch {
+    // nnick 2026-12-30 transcript not there yet: try again on the next tick
+  } finally {
+    isBusy = false
+  }
+}
+
+export const register: Register = on => {
+
+  on('session.start', async ($, e, next) => {
+    const r = await next(e)
+    await $.command.register({ name: 'tokens', description: 'Show or hide the session token band' })
+    await refresh($)
+    // nnick 2026-12-30 live updates during long turns; only new transcript bytes are read
+    $.clock.every(5000, () => void refresh($))
+    return r
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const r = await next(e)
+    await refresh($)
+    return r
+  })
+
+  on('command.run', { command: 'tokens' }, async $ => {
+    // nnick 2026-12-30 /tokens toggles the band
+    await update($, isHidden, h => !h)
+    return { text: (await read($, isHidden)) ? 'Token band hidden. /tokens shows it again.' : 'Token band shown.' }
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const t = await read($, totalsAtom)
+    if (e.props.hasSurvey || t === null || (await read($, isHidden))) return next(e)
+
+    const { Box, Text } = $.ui.resolve(e)
+    const total = t.input + t.cacheWrite + t.cacheRead + t.output
+    const ctx = t.contextPercent === null ? '' : ` · ctx ${t.contextPercent}%`
+    const cost = t.costUsd === null ? '' : ` · ≈$${t.costUsd.toFixed(2)} est.`
+
+    return (
+      <Box>
+        <Text dimColor>
+          Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}
+        </Text>
+      </Box>
+    )
+  })
+}

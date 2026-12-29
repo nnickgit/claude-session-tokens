@@ -1,0 +1,5 @@
+{
+  "name": "claude-session-tokens",
+  "owner": { "name": "nnickgit" },
+  "plugins": [{ "name": "session-tokens", "source": "./", "description": "Per-session token totals above the prompt" }]
+}
