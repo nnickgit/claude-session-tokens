@@ -4,7 +4,7 @@
 A Claude Code mod that shows how many tokens the current session has used, in a dim line above the prompt:
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · last turn 42s  v0.3.0
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · last turn 42s  ᵛ⁰·³·¹ ?
 ```
 
 <!-- nnick 2026-12-30 what each figure means -->
@@ -21,15 +21,17 @@ Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 r
 | **ctx** | How full the context window is right now. Not a total. |
 | **≈$ est.** | List-price estimate of the session's cost, not your bill. Inside a subscription plan usage isn't charged in dollars. |
 | **turn / last turn** | Time of the running turn (counts up, `turn 12s…`), or of the last one: from sending the prompt to the end of the reply. |
-| **v0.3.0** | The mod's version, in small letters at the end. |
+| **ᵛ⁰·³·¹** | The mod's version, in small (superscript) letters at the end. |
+| **?** | Opens a second line with these descriptions in short; **hide** closes it. |
 
-In the desktop app and IDEs, pointing at the line shows a second line with these descriptions in short.
+<!-- nnick 2026-12-30 hover replaced by the ? button -->
+Click **?** at the end of the line to see these descriptions in short under it.
 
 <!-- nnick 2026-12-30 /tokens command documented -->
 ## The `/tokens` command
 
 - `/tokens` hides the line, or shows it again.
-- `/tokens help` prints the table above as text, one line per figure. Useful in the terminal, where pointing at the line shows nothing.
+- `/tokens help` prints the table above as text, one line per figure.
 
 ## Notes
 

@@ -7,6 +7,8 @@ import type { Totals } from '../types'
 
 const totalsAtom = atom({ plugin: 'session-tokens', key: 'totals' } as const, null)
 const isHidden = atom({ plugin: 'session-tokens', key: 'isHidden' } as const, false)
+// nnick 2026-12-30 whether the description line under the band is open
+const showDesc = atom({ plugin: 'session-tokens', key: 'showDesc' } as const, false)
 // nnick 2026-12-30 mod version from plugin.json
 const versionAtom = atom({ plugin: 'session-tokens', key: 'version' } as const, null)
 // nnick 2026-12-30 turn timing state
@@ -120,17 +122,22 @@ const HELP = [
   '  ctx          how full the context window is right now (not a total)',
   '  ≈$ est.      list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
   '  turn / last turn  time of the running turn, or of the last one, from sending the prompt to the end of the reply',
-  '  vX.Y.Z       the mod version, in small letters at the end', // nnick 2026-12-30 version line added
-  'In the desktop app, pointing at the line shows these descriptions in short.', // nnick 2026-12-30 hover hint added
+  '  ᵛX·Y·Z       the mod version, in small letters at the end', // nnick 2026-12-30 version line added
+  'The ? at the end of the line shows these descriptions in short.', // nnick 2026-12-30 hover hint replaced by the ? button
   '/tokens hides or shows the line.',
 ].join('\n')
 
-// nnick 2026-12-30 the short descriptions revealed on hover, and their hover group
-const HOVER = 'session-tokens-desc'
+// nnick 2026-12-30 the short descriptions shown by the "?" button (hover group removed)
 const DESC =
   'Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · ' +
   'cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ' +
   'est. = list-price estimate, not your bill · turn = time from prompt to end of reply · /tokens help for more'
+
+// nnick 2026-12-30 version in superscript: "0.3.1" -> "ᵛ⁰·³·¹"
+const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '·', '-': '⁻' }
+function sup(v: string): string {
+  return 'ᵛ' + [...v].map(c => SUP[c] ?? c).join('')
+}
 
 // nnick 2026-12-30 turn duration: "42s", "3m 05s", "1h 02m"
 function dur(ms: number): string {
@@ -201,7 +208,8 @@ export const register: Register = on => {
     const t = await read($, totalsAtom)
     if (e.props.hasSurvey || t === null || (await read($, isHidden))) return next(e)
 
-    const { Box, Text } = $.ui.resolve(e)
+    // nnick 2026-12-30 Button added for the "?" toggle
+    const { Box, Button, Text } = $.ui.resolve(e)
     const total = t.input + t.cacheWrite + t.cacheRead + t.output
     const ctx = t.contextPercent === null ? '' : ` · ctx ${t.contextPercent}%`
     const cost = t.costUsd === null ? '' : ` · ≈$${t.costUsd.toFixed(2)} est.`
@@ -212,24 +220,28 @@ export const register: Register = on => {
     // nnick 2026-12-30 mod version, drawn small at the end of the line
     const version = await read($, versionAtom)
 
-    // nnick 2026-12-30 pointing at the line reveals a second line saying what each figure means (desktop/IDE; the terminal has no hover, there use /tokens help)
+    // nnick 2026-12-30 hover reveal showed nothing in the desktop band: a "?" button now toggles the description line instead
+    const isDesc = await read($, showDesc)
+
     return (
       <Box flexDirection="column">
-        <Box flexDirection="row" hover={{ scope: HOVER }}>
+        <Box flexDirection="row">
           <Text dimColor>
             Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
           </Text>
+          {/* nnick 2026-12-30 size="caption" is ignored in the band: superscript characters make the version small everywhere */}
           {version === null ? null : (
-            <Text dimColor size="caption">
-              {'  '}v{version}
+            <Text dimColor>
+              {'  '}{sup(version)}{' '}
             </Text>
           )}
+          <Button key="desc" label={isDesc ? 'hide' : '?'} plain dimColor onPress={() => update($, showDesc, v => !v)} />
         </Box>
-        <Box display="none" hover={{ scope: HOVER, display: 'flex' }}>
+        {isDesc ? (
           <Text dimColor italic>
             {DESC}
           </Text>
-        </Box>
+        ) : null}
       </Box>
     )
   })
