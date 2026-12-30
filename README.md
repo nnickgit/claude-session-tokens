@@ -12,7 +12,7 @@ Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 r
 - **Cost** is the engine's local list-price estimate, not your bill (on a subscription, usage inside the plan isn't charged in dollars).
 - It refreshes after every turn and every 5 seconds during long turns, reading only new transcript bytes.
 - **Turn time**: while a turn runs it counts up (`turn 12s…`); after it ends it shows `last turn 42s` (from sending the prompt to the end of the reply). <!-- nnick 2026-12-30 turn time added -->
-- `/tokens` hides or shows the line.
+- `/tokens` hides or shows the line; `/tokens help` explains each figure. <!-- nnick 2026-12-30 /tokens help added -->
 
 Works in the terminal and in the Claude desktop app's Code tab.
 

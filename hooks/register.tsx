@@ -106,6 +106,21 @@ async function refresh($: EngineInterface) {
   }
 }
 
+// nnick 2026-12-30 text of /tokens help: one line per figure in the band
+const HELP = [
+  'What the token line shows (totals since the first message of this session; /clear starts over; subagents not included):',
+  '  Tokens       all of the below added up',
+  '  in           new input tokens that were not cached (usually tiny)',
+  '  cache write  input written to the prompt cache: new context such as your messages, tool results and file reads',
+  '  cache read   context re-read from the cache on every request; the biggest number, and the cheapest kind',
+  '  out          tokens Claude wrote: replies, thinking and tool calls',
+  '  requests     API calls made; one turn can make many (one per tool step)',
+  '  ctx          how full the context window is right now (not a total)',
+  '  ≈$ est.      list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
+  '  turn / last turn  time of the running turn, or of the last one, from sending the prompt to the end of the reply',
+  '/tokens hides or shows the line.',
+].join('\n')
+
 // nnick 2026-12-30 turn duration: "42s", "3m 05s", "1h 02m"
 function dur(ms: number): string {
   const s = Math.round(ms / 1000)
@@ -127,7 +142,8 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    await $.command.register({ name: 'tokens', description: 'Show or hide the session token band' })
+    // nnick 2026-12-30 description mentions /tokens help
+    await $.command.register({ name: 'tokens', description: 'Show or hide the session token band; /tokens help explains it' })
     await refresh($)
     // nnick 2026-12-30 live updates during long turns; only new transcript bytes are read
     $.clock.every(5000, () => void refresh($))
@@ -156,8 +172,9 @@ export const register: Register = on => {
     return r
   })
 
-  on('command.run', { command: 'tokens' }, async $ => {
-    // nnick 2026-12-30 /tokens toggles the band
+  on('command.run', { command: 'tokens' }, async ($, e) => {
+    // nnick 2026-12-30 /tokens help explains each figure; plain /tokens still toggles the band
+    if (e.args.trim().toLowerCase() === 'help') return { text: HELP }
     await update($, isHidden, h => !h)
     return { text: (await read($, isHidden)) ? 'Token band hidden. /tokens shows it again.' : 'Token band shown.' }
   })
