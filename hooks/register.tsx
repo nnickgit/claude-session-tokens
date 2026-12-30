@@ -113,18 +113,20 @@ async function refresh($: EngineInterface) {
 // nnick 2026-12-30 text of /tokens help: one line per figure in the band
 const HELP = [
   'What the token line shows (totals since the first message of this session; /clear starts over; subagents not included):',
-  '  Tokens       all of the below added up',
-  '  in           new input tokens that were not cached (usually tiny)',
-  '  cache write  input written to the prompt cache: new context such as your messages, tool results and file reads',
-  '  cache read   context re-read from the cache on every request; the biggest number, and the cheapest kind',
-  '  out          tokens Claude wrote: replies, thinking and tool calls',
-  '  requests     API calls made; one turn can make many (one per tool step)',
-  '  ctx          how full the context window is right now (not a total)',
-  '  ≈$ est.      list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
-  '  replying / replied in  time of the running reply (counts up), or of the last one: from sending your message to the end of the reply', // nnick 2026-12-30 renamed from turn / last turn
-  '  ˣ˙ʸ˙ᶻ        the mod version, in small letters at the end', // nnick 2026-12-30 version line added
-  'The ? at the end of the line shows these descriptions in short.', // nnick 2026-12-30 hover hint replaced by the ? button
-  '/tokens hides or shows the line.',
+  '', // nnick 2026-12-30 empty line so the list below renders as a Markdown list
+  // nnick 2026-12-30 the app renders command output as Markdown: *x* was italic, **x** is bold; lines are list items so they don't run together
+  '- **Tokens**: all of the below added up',
+  '- **in**: new input tokens that were not cached (usually tiny)',
+  '- **cache write**: input written to the prompt cache: new context such as your messages, tool results and file reads',
+  '- **cache read**: context re-read from the cache on every request; the biggest number, and the cheapest kind',
+  '- **out**: tokens Claude wrote: replies, thinking and tool calls',
+  '- **requests**: API calls made; one turn can make many (one per tool step)',
+  '- **ctx**: how full the context window is right now (not a total)',
+  '- **≈$ est.**: list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
+  '- **replying / replied in**: time of the running reply (counts up), or of the last one: from sending your message to the end of the reply', // nnick 2026-12-30 renamed from turn / last turn
+  '- **ˣ˙ʸ˙ᶻ**: the mod version, in small letters at the end', // nnick 2026-12-30 version line added
+  '',
+  'The **?** at the end of the line shows these descriptions in short. `/tokens` hides or shows the line.', // nnick 2026-12-30 hover hint replaced by the ? button; joined with the /tokens line
 ].join('\n')
 
 // nnick 2026-12-30 the short descriptions shown by the "?" button (hover group removed)
@@ -142,7 +144,7 @@ const DESC: [string, string][] = [
   ['/tokens help', 'more detail'],
 ]
 
-// nnick 2026-12-30 version in superscript: "0.3.4" -> "⁰˙³˙⁴"
+// nnick 2026-12-30 version in superscript: "0.3.6" -> "⁰˙³˙⁶"
 // nnick 2026-12-30 dots now "˙" (small, raised to the digits' height; "·" looked like commas); prefix now a plain "v" ("ᵛ" was drawn low, like "ᵥ")
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '˙', '-': '⁻' }
 function sup(v: string): string {
