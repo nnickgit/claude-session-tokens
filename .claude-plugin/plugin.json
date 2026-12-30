@@ -1,6 +1,6 @@
 {
   "name": "session-tokens",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Shows this session's cumulative token usage (input, cache write, cache read, output) and context fill above the prompt.",
   "types": "./types/index.d.ts",
   "license": "MIT"

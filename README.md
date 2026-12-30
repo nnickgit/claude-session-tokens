@@ -4,15 +4,37 @@
 A Claude Code mod that shows how many tokens the current session has used, in a dim line above the prompt:
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · last turn 42s
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · last turn 42s  v0.3.0
 ```
 
+<!-- nnick 2026-12-30 what each figure means -->
+## What each figure means
+
+| Figure | Meaning |
+| --- | --- |
+| **Tokens** | Everything below added up, since the session's first message. |
+| **in** | New input tokens that were not cached. Usually tiny. |
+| **cache write** | Input written to the prompt cache: new context such as your messages, tool results and file reads. |
+| **cache read** | Context re-read from the cache on every request. The biggest number, and the cheapest kind of token. |
+| **out** | Tokens Claude wrote: replies, thinking and tool calls. |
+| **requests** | API calls made. One turn can make many, one per tool step. |
+| **ctx** | How full the context window is right now. Not a total. |
+| **≈$ est.** | List-price estimate of the session's cost, not your bill. Inside a subscription plan usage isn't charged in dollars. |
+| **turn / last turn** | Time of the running turn (counts up, `turn 12s…`), or of the last one: from sending the prompt to the end of the reply. |
+| **v0.3.0** | The mod's version, in small letters at the end. |
+
+In the desktop app and IDEs, pointing at the line shows a second line with these descriptions in short.
+
+<!-- nnick 2026-12-30 /tokens command documented -->
+## The `/tokens` command
+
+- `/tokens` hides the line, or shows it again.
+- `/tokens help` prints the table above as text, one line per figure. Useful in the terminal, where pointing at the line shows nothing.
+
+## Notes
+
 - **Totals** are summed from every API response in the session's transcript (each response counted once), from the session's first message. Resuming a session keeps counting; `/clear` starts over. Subagent usage is not included.
-- **ctx %** is how full the context window is right now.
-- **Cost** is the engine's local list-price estimate, not your bill (on a subscription, usage inside the plan isn't charged in dollars).
-- It refreshes after every turn and every 5 seconds during long turns, reading only new transcript bytes.
-- **Turn time**: while a turn runs it counts up (`turn 12s…`); after it ends it shows `last turn 42s` (from sending the prompt to the end of the reply). <!-- nnick 2026-12-30 turn time added -->
-- `/tokens` hides or shows the line; `/tokens help` explains each figure. <!-- nnick 2026-12-30 /tokens help added -->
+- It refreshes after every turn and every 5 seconds during long turns, reading only new transcript bytes. <!-- nnick 2026-12-30 ctx/cost/turn/command bullets moved to the sections above -->
 
 Works in the terminal and in the Claude desktop app's Code tab.
 

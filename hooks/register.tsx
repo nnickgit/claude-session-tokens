@@ -7,6 +7,8 @@ import type { Totals } from '../types'
 
 const totalsAtom = atom({ plugin: 'session-tokens', key: 'totals' } as const, null)
 const isHidden = atom({ plugin: 'session-tokens', key: 'isHidden' } as const, false)
+// nnick 2026-12-30 mod version from plugin.json
+const versionAtom = atom({ plugin: 'session-tokens', key: 'version' } as const, null)
 // nnick 2026-12-30 turn timing state
 const timingAtom = atom({ plugin: 'session-tokens', key: 'timing' } as const, { startedAt: null, lastMs: null, elapsedMs: null })
 
@@ -118,8 +120,17 @@ const HELP = [
   '  ctx          how full the context window is right now (not a total)',
   '  ≈$ est.      list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
   '  turn / last turn  time of the running turn, or of the last one, from sending the prompt to the end of the reply',
+  '  vX.Y.Z       the mod version, in small letters at the end', // nnick 2026-12-30 version line added
+  'In the desktop app, pointing at the line shows these descriptions in short.', // nnick 2026-12-30 hover hint added
   '/tokens hides or shows the line.',
 ].join('\n')
+
+// nnick 2026-12-30 the short descriptions revealed on hover, and their hover group
+const HOVER = 'session-tokens-desc'
+const DESC =
+  'Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · ' +
+  'cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ' +
+  'est. = list-price estimate, not your bill · turn = time from prompt to end of reply · /tokens help for more'
 
 // nnick 2026-12-30 turn duration: "42s", "3m 05s", "1h 02m"
 function dur(ms: number): string {
@@ -144,6 +155,13 @@ export const register: Register = on => {
     const r = await next(e)
     // nnick 2026-12-30 description mentions /tokens help
     await $.command.register({ name: 'tokens', description: 'Show or hide the session token band; /tokens help explains it' })
+    // nnick 2026-12-30 read the mod's own version for the band
+    try {
+      const { version } = JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
+      await update($, versionAtom, () => (typeof version === 'string' ? version : null))
+    } catch {
+      // nnick 2026-12-30 no version shown if plugin.json can't be read
+    }
     await refresh($)
     // nnick 2026-12-30 live updates during long turns; only new transcript bytes are read
     $.clock.every(5000, () => void refresh($))
@@ -191,11 +209,27 @@ export const register: Register = on => {
     const tm = await read($, timingAtom)
     const time = tm.elapsedMs !== null ? ` · turn ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · last turn ${dur(tm.lastMs)}` : ''
 
+    // nnick 2026-12-30 mod version, drawn small at the end of the line
+    const version = await read($, versionAtom)
+
+    // nnick 2026-12-30 pointing at the line reveals a second line saying what each figure means (desktop/IDE; the terminal has no hover, there use /tokens help)
     return (
-      <Box>
-        <Text dimColor>
-          Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
-        </Text>
+      <Box flexDirection="column">
+        <Box flexDirection="row" hover={{ scope: HOVER }}>
+          <Text dimColor>
+            Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
+          </Text>
+          {version === null ? null : (
+            <Text dimColor size="caption">
+              {'  '}v{version}
+            </Text>
+          )}
+        </Box>
+        <Box display="none" hover={{ scope: HOVER, display: 'flex' }}>
+          <Text dimColor italic>
+            {DESC}
+          </Text>
+        </Box>
       </Box>
     )
   })

@@ -18,7 +18,7 @@ export type Timing = {
 
 declare module 'claude-code' {
   interface PluginState {
-    // nnick 2026-12-30 timing added
-    'session-tokens': { totals: Totals | null; isHidden: boolean; timing: Timing }
+    // nnick 2026-12-30 timing added; version added
+    'session-tokens': { totals: Totals | null; isHidden: boolean; timing: Timing; version: string | null }
   }
 }
