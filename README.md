@@ -51,6 +51,9 @@ Click **?** at the end of the line to see these descriptions in short under it (
 - `/tokens` hides the line, or shows it again.
 - `/tokens help` prints the table above as a list with bold labels, and opens the **?** descriptions under the line. <!-- nnick 2026-12-30 help also opens the descriptions -->
 
+<!-- nnick 2026-12-30 screenshot of /tokens help output -->
+![What /tokens help prints](docs/screenshot-tokens-help.png)
+
 ## Notes
 
 - **Totals** are summed from every API response in the session's transcript (each response counted once), from the session's first message. Resuming a session keeps counting; `/clear` starts over. Subagent usage is not included.
