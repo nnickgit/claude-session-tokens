@@ -79,6 +79,21 @@ claude plugin install session-tokens --marketplace nnickgit/claude-session-token
 
 In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `nnickgit/claude-session-tokens`, then Add plugin.
 
+<!-- nnick 2026-12-30 update steps added -->
+## Update
+
+Fetch the latest from GitHub, then update the mod:
+
+```
+claude plugin marketplace update claude-session-tokens
+claude plugin update session-tokens@claude-session-tokens
+```
+
+Then type `/reload-plugins` in any open session, or start a new one.
+
+- An update only installs something when the `version` in `plugin.json` has gone up. A README or screenshot change alone doesn't change the installed mod.
+- `claude plugin list` shows which version you have. The version also shows in small numbers at the end of the token line.
+
 <!-- nnick 2026-12-30 license section added -->
 ## License
 
