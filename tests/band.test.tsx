@@ -30,4 +30,11 @@ test('the band shows totals, version and the descriptions', async ($, on) => {
     expect(await ui.find({ type: 'Text', text: /cache read = / })).toBeUndefined()
     await ui.unmount()
   }
+
+  // nnick 2026-12-30 /tokens help prints the list and opens the descriptions under the line
+  const r = await $.command.run({ command: 'tokens', args: 'help', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
+  expect(r?.text).toContain('**cache read**')
+  const ui = await $.ui.mount({ plugin: 'session-tokens', component: 'AbovePrompt', props: BAND_PROPS, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /cache read = / }))?.text).toContain('/tokens help')
+  await ui.unmount()
 })

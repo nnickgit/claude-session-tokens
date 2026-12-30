@@ -144,7 +144,7 @@ const DESC: [string, string][] = [
   ['/tokens help', 'more detail'],
 ]
 
-// nnick 2026-12-30 version in superscript: "0.3.6" -> "⁰˙³˙⁶"
+// nnick 2026-12-30 version in superscript: "0.3.7" -> "⁰˙³˙⁷"
 // nnick 2026-12-30 dots now "˙" (small, raised to the digits' height; "·" looked like commas); prefix now a plain "v" ("ᵛ" was drawn low, like "ᵥ")
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '˙', '-': '⁻' }
 function sup(v: string): string {
@@ -211,7 +211,12 @@ export const register: Register = on => {
 
   on('command.run', { command: 'tokens' }, async ($, e) => {
     // nnick 2026-12-30 /tokens help explains each figure; plain /tokens still toggles the band
-    if (e.args.trim().toLowerCase() === 'help') return { text: HELP }
+    if (e.args.trim().toLowerCase() === 'help') {
+      // nnick 2026-12-30 /tokens help also opens the ? descriptions under the line (and shows the line if it was hidden)
+      await update($, showDesc, () => true)
+      await update($, isHidden, () => false)
+      return { text: HELP }
+    }
     await update($, isHidden, h => !h)
     return { text: (await read($, isHidden)) ? 'Token band hidden. /tokens shows it again.' : 'Token band shown.' }
   })

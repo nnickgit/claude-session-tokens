@@ -13,14 +13,14 @@ After clicking **?**:
 As text:
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁶ ?
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁷ ?
 ```
 
 <!-- nnick 2026-12-30 example of the line with the descriptions open -->
 After clicking **?** (labels are bold in the app):
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁶ hide
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁷ hide
 
 Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ≈$ est. = list-price estimate, not your bill · replied in = time from your message to the end of the reply · /tokens help = more detail
 ```
@@ -39,7 +39,7 @@ Tokens = all added up since the session began · in = new uncached input · cach
 | **ctx** | How full the context window is right now. Not a total. |
 | **≈$ est.** | List-price estimate of the session's cost, not your bill. Inside a subscription plan usage isn't charged in dollars. |
 | **replying / replied in** | Time of the running reply (counts up, `replying 12s…`), or of the last one: from sending your message to the end of the reply. | <!-- nnick 2026-12-30 renamed from turn / last turn -->
-| **⁰˙³˙⁶** | The mod's version, in small (superscript) letters at the end. |
+| **⁰˙³˙⁷** | The mod's version, in small (superscript) letters at the end. |
 | **?** | Opens a second line with these descriptions in short; **hide** closes it. |
 
 <!-- nnick 2026-12-30 hover replaced by the ? button -->
@@ -49,7 +49,7 @@ Click **?** at the end of the line to see these descriptions in short under it (
 ## The `/tokens` command
 
 - `/tokens` hides the line, or shows it again.
-- `/tokens help` prints the table above as text, one line per figure.
+- `/tokens help` prints the table above as a list with bold labels, and opens the **?** descriptions under the line. <!-- nnick 2026-12-30 help also opens the descriptions -->
 
 ## Notes
 
