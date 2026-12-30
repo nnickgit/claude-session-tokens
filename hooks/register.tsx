@@ -7,6 +7,8 @@ import type { Totals } from '../types'
 
 const totalsAtom = atom({ plugin: 'session-tokens', key: 'totals' } as const, null)
 const isHidden = atom({ plugin: 'session-tokens', key: 'isHidden' } as const, false)
+// nnick 2026-12-30 turn timing state
+const timingAtom = atom({ plugin: 'session-tokens', key: 'timing' } as const, { startedAt: null, lastMs: null, elapsedMs: null })
 
 type Usage = { i: number; cw: number; cr: number; o: number }
 
@@ -104,6 +106,23 @@ async function refresh($: EngineInterface) {
   }
 }
 
+// nnick 2026-12-30 turn duration: "42s", "3m 05s", "1h 02m"
+function dur(ms: number): string {
+  const s = Math.round(ms / 1000)
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
+}
+
+// nnick 2026-12-30 while a turn runs, move its elapsed time on so the band counts up
+async function tickTiming($: EngineInterface) {
+  const t = await read($, timingAtom)
+  if (t.startedAt === null) return
+  const elapsedMs = (await $.clock.now()) - t.startedAt
+  await update($, timingAtom, v => ({ ...v, elapsedMs }))
+}
+
 export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
@@ -112,11 +131,27 @@ export const register: Register = on => {
     await refresh($)
     // nnick 2026-12-30 live updates during long turns; only new transcript bytes are read
     $.clock.every(5000, () => void refresh($))
+    // nnick 2026-12-30 running-turn timer, once a second
+    $.clock.every(1000, () => void tickTiming($))
     return r
+  })
+
+  // nnick 2026-12-30 a turn starts when a prompt is sent
+  on('prompt.submit', async ($, e, next) => {
+    const startedAt = await $.clock.now()
+    await update($, timingAtom, v => ({ ...v, startedAt, elapsedMs: 0 }))
+    return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
     const r = await next(e)
+    // nnick 2026-12-30 the turn ended (answered, stopped or failed): keep its duration as the last one
+    const now = await $.clock.now()
+    await update($, timingAtom, v => ({
+      startedAt: null,
+      elapsedMs: null,
+      lastMs: v.startedAt === null ? v.lastMs : now - v.startedAt,
+    }))
     await refresh($)
     return r
   })
@@ -135,11 +170,14 @@ export const register: Register = on => {
     const total = t.input + t.cacheWrite + t.cacheRead + t.output
     const ctx = t.contextPercent === null ? '' : ` · ctx ${t.contextPercent}%`
     const cost = t.costUsd === null ? '' : ` · ≈$${t.costUsd.toFixed(2)} est.`
+    // nnick 2026-12-30 running turn counts up; otherwise the last turn's time
+    const tm = await read($, timingAtom)
+    const time = tm.elapsedMs !== null ? ` · turn ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · last turn ${dur(tm.lastMs)}` : ''
 
     return (
       <Box>
         <Text dimColor>
-          Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}
+          Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
         </Text>
       </Box>
     )

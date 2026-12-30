@@ -9,8 +9,16 @@ export type Totals = {
   costUsd: number | null
 }
 
+// nnick 2026-12-30 turn timing: when the running turn started, how long the last one took, how long the running one has taken so far
+export type Timing = {
+  startedAt: number | null
+  lastMs: number | null
+  elapsedMs: number | null
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    'session-tokens': { totals: Totals | null; isHidden: boolean }
+    // nnick 2026-12-30 timing added
+    'session-tokens': { totals: Totals | null; isHidden: boolean; timing: Timing }
   }
 }
