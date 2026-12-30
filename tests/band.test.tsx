@@ -21,7 +21,7 @@ test('the band shows totals, version and the descriptions', async ($, on) => {
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ plugin: 'session-tokens', component: 'AbovePrompt', props: BAND_PROPS, surface })
     expect((await ui.find({ type: 'Text', text: /^Tokens 32k/ }))?.text).toContain('ctx 7%')
-    expect((await ui.find({ type: 'Text', text: /ᵛ⁹·⁹·⁹/ }))?.text).toContain('ᵛ⁹·⁹·⁹') // nnick 2026-12-30 version now superscript
+    expect((await ui.find({ type: 'Text', text: /⁹˙⁹˙⁹/ }))?.text).toContain('⁹˙⁹˙⁹') // nnick 2026-12-30 version now superscript with raised dots
     // nnick 2026-12-30 descriptions start closed; "?" opens them, "hide" closes them again
     expect(await ui.find({ type: 'Text', text: /cache read = / })).toBeUndefined()
     await ui.press({ key: 'desc' })

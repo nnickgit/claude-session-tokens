@@ -121,22 +121,32 @@ const HELP = [
   '  requests     API calls made; one turn can make many (one per tool step)',
   '  ctx          how full the context window is right now (not a total)',
   '  ≈$ est.      list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
-  '  turn / last turn  time of the running turn, or of the last one, from sending the prompt to the end of the reply',
-  '  ᵛX·Y·Z       the mod version, in small letters at the end', // nnick 2026-12-30 version line added
+  '  replying / replied in  time of the running reply (counts up), or of the last one: from sending your message to the end of the reply', // nnick 2026-12-30 renamed from turn / last turn
+  '  ˣ˙ʸ˙ᶻ        the mod version, in small letters at the end', // nnick 2026-12-30 version line added
   'The ? at the end of the line shows these descriptions in short.', // nnick 2026-12-30 hover hint replaced by the ? button
   '/tokens hides or shows the line.',
 ].join('\n')
 
 // nnick 2026-12-30 the short descriptions shown by the "?" button (hover group removed)
-const DESC =
-  'Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · ' +
-  'cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ' +
-  'est. = list-price estimate, not your bill · turn = time from prompt to end of reply · /tokens help for more'
+// nnick 2026-12-30 now label/meaning pairs so each label can be drawn bold; "turn" renamed "replied in"
+const DESC: [string, string][] = [
+  ['Tokens', 'all added up since the session began'],
+  ['in', 'new uncached input'],
+  ['cache write', 'new context saved (messages, tool results, files)'],
+  ['cache read', 'context re-read on every request (cheapest)'],
+  ['out', 'what Claude wrote'],
+  ['requests', 'API calls'],
+  ['ctx', 'how full the context is now'],
+  ['≈$ est.', 'list-price estimate, not your bill'],
+  ['replied in', 'time from your message to the end of the reply'],
+  ['/tokens help', 'more detail'],
+]
 
-// nnick 2026-12-30 version in superscript: "0.3.1" -> "ᵛ⁰·³·¹"
-const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '·', '-': '⁻' }
+// nnick 2026-12-30 version in superscript: "0.3.4" -> "⁰˙³˙⁴"
+// nnick 2026-12-30 dots now "˙" (small, raised to the digits' height; "·" looked like commas); prefix now a plain "v" ("ᵛ" was drawn low, like "ᵥ")
+const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '˙', '-': '⁻' }
 function sup(v: string): string {
-  return 'ᵛ' + [...v].map(c => SUP[c] ?? c).join('')
+  return [...v].map(c => SUP[c] ?? c).join('') // nnick 2026-12-30 no "v" prefix
 }
 
 // nnick 2026-12-30 turn duration: "42s", "3m 05s", "1h 02m"
@@ -211,11 +221,15 @@ export const register: Register = on => {
     // nnick 2026-12-30 Button added for the "?" toggle
     const { Box, Button, Text } = $.ui.resolve(e)
     const total = t.input + t.cacheWrite + t.cacheRead + t.output
+    // nnick 2026-12-30 bold labels, used only in the description line
+    const b = (label: string) => <Text bold>{label}</Text>
     const ctx = t.contextPercent === null ? '' : ` · ctx ${t.contextPercent}%`
     const cost = t.costUsd === null ? '' : ` · ≈$${t.costUsd.toFixed(2)} est.`
     // nnick 2026-12-30 running turn counts up; otherwise the last turn's time
+    // nnick 2026-12-30 renamed "turn"/"last turn" to "replying"/"replied in"
     const tm = await read($, timingAtom)
-    const time = tm.elapsedMs !== null ? ` · turn ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · last turn ${dur(tm.lastMs)}` : ''
+    const time =
+      tm.elapsedMs !== null ? ` · replying ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · replied in ${dur(tm.lastMs)}` : ''
 
     // nnick 2026-12-30 mod version, drawn small at the end of the line
     const version = await read($, versionAtom)
@@ -226,6 +240,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Box flexDirection="row">
+          {/* nnick 2026-12-30 main line plain again (bold only in the descriptions) */}
           <Text dimColor>
             Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
           </Text>
@@ -235,12 +250,18 @@ export const register: Register = on => {
               {'  '}{sup(version)}{' '}
             </Text>
           )}
-          <Button key="desc" label={isDesc ? 'hide' : '?'} plain dimColor onPress={() => update($, showDesc, v => !v)} />
+          {/* nnick 2026-12-30 ? / hide drawn bold: the label is now a bold Text child */}
+          <Button key="desc" plain dimColor onPress={() => update($, showDesc, v => !v)}>
+            <Text bold>{isDesc ? 'hide' : '?'}</Text>
+          </Button>
         </Box>
+        {/* nnick 2026-12-30 one empty line before the descriptions; each label bold */}
         {isDesc ? (
-          <Text dimColor italic>
-            {DESC}
-          </Text>
+          <Box marginTop={1}>
+            <Text dimColor italic>
+              {DESC.flatMap(([label, meaning], i) => [i === 0 ? '' : ' · ', b(label), ` = ${meaning}`])}
+            </Text>
+          </Box>
         ) : null}
       </Box>
     )
