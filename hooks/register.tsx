@@ -31,6 +31,18 @@ let path = ''
 let offset = 0
 let carry = ''
 let isBusy = false
+// nnick 2026-12-31 reply time per prompt: first and last timestamp of the messages that belong to it (user entries carry promptId; assistant entries go to the latest prompt)
+const turns = new Map<string, { first: number; last: number }>()
+let curPrompt = ''
+
+// nnick 2026-12-31 forget everything read from the transcript (new transcript, or it shrank)
+function resetScan() {
+  byId.clear()
+  turns.clear()
+  curPrompt = ''
+  offset = 0
+  carry = ''
+}
 
 async function refresh($: EngineInterface) {
   if (isBusy) return
@@ -40,18 +52,14 @@ async function refresh($: EngineInterface) {
     const current = (await $.session.info()).transcriptPath
     if (current !== path) {
       path = current
-      byId.clear()
-      offset = 0
-      carry = ''
+      resetScan() // nnick 2026-12-31 one reset for tokens and reply times
     }
     if (path === '') return
 
     const { size } = await $.fs.stat(path)
     if (size < offset) {
       // nnick 2026-12-30 file shrank (/clear or rewrite): start over
-      byId.clear()
-      offset = 0
-      carry = ''
+      resetScan() // nnick 2026-12-31 one reset for tokens and reply times
     }
 
     let isChanged = false
@@ -62,9 +70,19 @@ async function refresh($: EngineInterface) {
       const lines = (carry + text).split('\n')
       carry = lines.pop() ?? ''
       for (const line of lines) {
-        if (!line.includes('"usage"')) continue
+        // nnick 2026-12-31 user lines too now (reply time); other entry types skipped before parsing
+        if (!line.includes('"type":"assistant"') && !line.includes('"type":"user"')) continue
         try {
           const d = JSON.parse(line)
+          // nnick 2026-12-31 reply time: a user entry with a promptId starts or continues that prompt; an assistant entry extends the latest one
+          if (d?.type === 'user' && typeof d.promptId === 'string') curPrompt = d.promptId
+          const ts = typeof d?.timestamp === 'string' ? Date.parse(d.timestamp) : NaN
+          if (curPrompt !== '' && !Number.isNaN(ts) && (d?.type === 'user' || d?.type === 'assistant')) {
+            const r = turns.get(curPrompt)
+            if (r === undefined) turns.set(curPrompt, { first: ts, last: ts })
+            else r.last = Math.max(r.last, ts)
+            isChanged = true
+          }
           const m = d?.message
           const u = m?.usage
           if (d?.type !== 'assistant' || !u) continue
@@ -91,7 +109,11 @@ async function refresh($: EngineInterface) {
       requests: byId.size,
       contextPercent: live.context.percent ?? null,
       costUsd: live.cost?.usd ?? null,
+      replyMs: 0, // nnick 2026-12-31 total reply time
+      replies: turns.size, // nnick 2026-12-31 number of prompts answered
     }
+    // nnick 2026-12-31 add up each prompt's span, from its first to its last message
+    for (const r of turns.values()) t.replyMs += r.last - r.first
     for (const u of byId.values()) {
       t.input += u.i
       t.cacheWrite += u.cw
@@ -123,7 +145,8 @@ const HELP = [
   '- **requests**: API calls made; one turn can make many (one per tool step)',
   '- **ctx**: how full the context window is right now (not a total)',
   '- **≈$ est.**: list-price estimate of this session\'s cost, not your bill (inside a subscription plan it is not charged in dollars)',
-  '- **replying / replied in**: time of the running reply (counts up), or of the last one: from sending your message to the end of the reply', // nnick 2026-12-30 renamed from turn / last turn
+  '- **replied in**: time of the last reply, from sending your message to the end of the reply; while a reply runs it counts up, with …', // nnick 2026-12-30 renamed from turn / last turn; nnick 2026-12-31 "replying" folded into "replied in"
+  '- **… over N replies**: every reply time of this session added up, and how many replies (from the transcript, so it includes replies from before the mod loaded; time you spend typing is not counted)', // nnick 2026-12-31 added
   '- **ˣ˙ʸ˙ᶻ**: the mod version, in small letters at the end', // nnick 2026-12-30 version line added
   '',
   'The **?** at the end of the line shows these descriptions in short. `/tokens` hides or shows the line.', // nnick 2026-12-30 hover hint replaced by the ? button; joined with the /tokens line
@@ -141,10 +164,11 @@ const DESC: [string, string][] = [
   ['ctx', 'how full the context is now'],
   ['≈$ est.', 'list-price estimate, not your bill'],
   ['replied in', 'time from your message to the end of the reply'],
+  ['over N replies', 'all reply times this session added up, and how many replies'], // nnick 2026-12-31 added
   ['/tokens help', 'more detail'],
 ]
 
-// nnick 2026-12-30 version in superscript: "0.3.7" -> "⁰˙³˙⁷"
+// nnick 2026-12-30 version in superscript: "0.3.8" -> "⁰˙³˙⁸"
 // nnick 2026-12-30 dots now "˙" (small, raised to the digits' height; "·" looked like commas); prefix now a plain "v" ("ᵛ" was drawn low, like "ᵥ")
 const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '.': '˙', '-': '⁻' }
 function sup(v: string): string {
@@ -236,7 +260,10 @@ export const register: Register = on => {
     // nnick 2026-12-30 renamed "turn"/"last turn" to "replying"/"replied in"
     const tm = await read($, timingAtom)
     const time =
-      tm.elapsedMs !== null ? ` · replying ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · replied in ${dur(tm.lastMs)}` : ''
+      // nnick 2026-12-31 running reply also says "replied in" (counting up, with …) instead of "replying"
+      tm.elapsedMs !== null ? ` · replied in ${dur(tm.elapsedMs)}…` : tm.lastMs !== null ? ` · replied in ${dur(tm.lastMs)}` : ''
+    // nnick 2026-12-31 sum of all reply times this session, "25m 03s over 64 replies" (?? 0: totals stored by an older version have no replyMs)
+    const allReplies = (t.replyMs ?? 0) > 0 ? ` · ${dur(t.replyMs)} over ${t.replies} ${t.replies === 1 ? 'reply' : 'replies'}` : ''
 
     // nnick 2026-12-30 mod version, drawn small at the end of the line
     const version = await read($, versionAtom)
@@ -249,7 +276,7 @@ export const register: Register = on => {
         <Box flexDirection="row">
           {/* nnick 2026-12-30 main line plain again (bold only in the descriptions) */}
           <Text dimColor>
-            Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}
+            Tokens {fmt(total)} · in {fmt(t.input)} · cache write {fmt(t.cacheWrite)} · cache read {fmt(t.cacheRead)} · out {fmt(t.output)} · {t.requests} requests{ctx}{cost}{time}{allReplies}
           </Text>
           {/* nnick 2026-12-30 size="caption" is ignored in the band: superscript characters make the version small everywhere */}
           {version === null ? null : (

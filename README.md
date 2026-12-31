@@ -13,16 +13,16 @@ After clicking **?**:
 As text:
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁷ ?
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s · 25m 03s over 64 replies  ⁰˙³˙⁸ ?
 ```
 
 <!-- nnick 2026-12-30 example of the line with the descriptions open -->
 After clicking **?** (labels are bold in the app):
 
 ```
-Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s  ⁰˙³˙⁷ hide
+Tokens 1.24M · in 38 · cache write 95k · cache read 1.13M · out 6.2k · 14 requests · ctx 8% · ≈$0.92 est. · replied in 42s · 25m 03s over 64 replies  ⁰˙³˙⁸ hide
 
-Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ≈$ est. = list-price estimate, not your bill · replied in = time from your message to the end of the reply · /tokens help = more detail
+Tokens = all added up since the session began · in = new uncached input · cache write = new context saved (messages, tool results, files) · cache read = context re-read on every request (cheapest) · out = what Claude wrote · requests = API calls · ctx = how full the context is now · ≈$ est. = list-price estimate, not your bill · replied in = time from your message to the end of the reply · over N replies = all reply times this session added up, and how many replies · /tokens help = more detail
 ```
 
 <!-- nnick 2026-12-30 what each figure means -->
@@ -38,8 +38,9 @@ Tokens = all added up since the session began · in = new uncached input · cach
 | **requests** | API calls made. One turn can make many, one per tool step. |
 | **ctx** | How full the context window is right now. Not a total. |
 | **≈$ est.** | List-price estimate of the session's cost, not your bill. Inside a subscription plan usage isn't charged in dollars. |
-| **replying / replied in** | Time of the running reply (counts up, `replying 12s…`), or of the last one: from sending your message to the end of the reply. | <!-- nnick 2026-12-30 renamed from turn / last turn -->
-| **⁰˙³˙⁷** | The mod's version, in small (superscript) letters at the end. |
+| **replied in** | Time of the last reply, from sending your message to the end of the reply. While a reply runs it counts up, `replied in 12s…`. | <!-- nnick 2026-12-31 "replying" folded into "replied in" -->
+| **… over N replies** | All reply times this session added up, and how many replies, e.g. `25m 03s over 64 replies`. Read from the transcript, so it includes replies from before the mod loaded. Time you spend typing is not counted. | <!-- nnick 2026-12-31 added -->
+| **⁰˙³˙⁸** | The mod's version, in small (superscript) letters at the end. |
 | **?** | Opens a second line with these descriptions in short; **hide** closes it. |
 
 <!-- nnick 2026-12-30 hover replaced by the ? button -->

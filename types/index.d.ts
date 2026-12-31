@@ -7,6 +7,9 @@ export type Totals = {
   requests: number
   contextPercent: number | null
   costUsd: number | null
+  // nnick 2026-12-31 total reply time and replies, from transcript timestamps
+  replyMs: number
+  replies: number
 }
 
 // nnick 2026-12-30 turn timing: when the running turn started, how long the last one took, how long the running one has taken so far
